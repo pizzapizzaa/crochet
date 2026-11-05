@@ -33,6 +33,7 @@ import '../styles/design-system.css';
       <div class="announcement">
         <h1 id="launch-title"><span class="making">crocheting</span><span class="name">ZippyZack</span></h1>
         <p class="launch-date">Launch date: <time datetime="2027-01">January 2027</time></p>
+        <a class="sneak-peek" href="/storefront">View Sneak Peek</a>
       </div>
 
       <div class="rolling-lane" aria-hidden="true">
@@ -89,12 +90,28 @@ import '../styles/design-system.css';
   .brand { position: absolute; top: 62px; left: 6%; display: flex; align-items: center; gap: 10px; }
   .brand img { width: 44px; height: 44px; object-fit: contain; }
   .brand span { font-family: 'Baloo 2', sans-serif; font-size: 26px; font-weight: 800; }
-  .announcement { position: absolute; top: 27%; left: 24px; right: 24px; text-align: center; }
+  .announcement { position: absolute; z-index: 1; top: 27%; left: 24px; right: 24px; text-align: center; }
   h1 { margin: 0; }
   .making { display: block; color: #007F5F; font-family: 'Newsreader', Georgia, serif; font-size: 54px; font-style: italic; font-weight: 400; line-height: 1.2; }
   .name { display: block; margin-top: 10px; font-family: 'Baloo 2', sans-serif; font-size: 112px; font-weight: 800; line-height: 1.12; }
   .launch-date { margin: 26px 0 0; font-size: 18px; line-height: 1.5; }
   time { font-weight: 800; white-space: nowrap; }
+  .sneak-peek {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    padding: 12px 24px;
+    border: 2px solid #005247;
+    border-radius: 999px;
+    background: #FFEB6C;
+    color: #005247;
+    font-weight: 800;
+    text-decoration: none;
+    transition: transform 160ms ease, background-color 160ms ease;
+  }
+  .sneak-peek:hover { transform: translateY(-2px); background: #FFF4AE; }
+  .sneak-peek:focus-visible { outline: 3px solid #007F5F; outline-offset: 4px; }
   .rolling-lane { position: absolute; inset: auto 0 23%; height: var(--ball-size); }
   .traveller { position: absolute; left: calc(-1 * var(--ball-size) - 20px); width: var(--ball-size); height: var(--ball-size); animation: travel 18s linear infinite; }
   .yarn-ball {
@@ -132,6 +149,7 @@ import '../styles/design-system.css';
     .making { font-size: 38px; }
     .name { margin-top: 12px; font-size: 64px; }
     .launch-date { margin-top: 24px; font-size: 16px; }
+    .sneak-peek { margin-top: 16px; padding: 10px 20px; }
     .rolling-lane { bottom: 25%; }
   }
   @media (max-width: 350px) { .name { font-size: 54px; } }
