@@ -34,7 +34,7 @@ const couriers = CARRIERS.filter((c) => c.track).map((c) => c.label);
   eyebrow="Getting it to you"
   description="What shipping costs, how long it takes, how to track it, and what happens if something is not right."
   intro="Everything is made and packed by one person in Binh Loi Trung. Here is exactly what that means for how long you wait and what happens if something goes wrong."
-  updated="2026-08-28"
+  updated="2026-11-30"
 >
   <h2>What shipping costs</h2>
 
@@ -124,22 +124,21 @@ const couriers = CARRIERS.filter((c) => c.track).map((c) => c.label);
   <h2>Paying</h2>
 
   <p>
-    Checkout hands you to payOS, where you scan a VietQR code with any Vietnamese banking app. No
-    card details pass through this site because none are ever asked for.
+    Pay by international bank transfer to the Wise account shown on your order receipt. No card
+    details pass through this site because none are ever asked for.
   </p>
 
   <p>
-    The catalogue is priced in US dollars and the transfer settles in Vietnamese dong, so the
-    checkout shows you both figures before you commit. The rate used is a fixed one I set, not a
-    live market feed, so you are never quoted one number and charged another because a rate moved
-    while you were deciding.
+    The catalogue and transfer amount are both in US dollars. Your bank or Wise may convert the
+    amount to your local currency and may charge its own transfer fees. Use your order number as
+    the transfer reference.
   </p>
 
   <div class="callout">
     <p>
-      <strong>A payment link lasts {payWindowHours} hours.</strong> Nothing is reserved until the
-      transfer lands, so an unpaid order does not hold stock. If the window closes, the order is
-      cancelled and you are free to start again. Nothing was taken.
+      <strong>Your transfer must arrive within {payWindowHours} hours.</strong> Nothing is reserved
+      until the transfer is confirmed. If the window closes, the order is cancelled and you are free
+      to start again. Nothing was taken.
     </p>
   </div>
 
@@ -191,10 +190,9 @@ const couriers = CARRIERS.filter((c) => c.track).map((c) => c.label);
   <h2>How a refund reaches you</h2>
 
   <p>
-    By bank transfer, back to you, by hand. payOS does not reverse a VietQR payment, so there is no
-    button either of us can press. I send the money back the same way it came. Expect it within a
-    few working days of us agreeing the refund, and I will give you the transfer reference so you
-    can find it on your statement.
+    By bank transfer, back to you, by hand. I send the money back to the account you paid from.
+    Expect it within a few working days of us agreeing the refund, and I will give you the transfer
+    reference so you can find it on your statement.
   </p>
 
   <h2>Cancelling</h2>

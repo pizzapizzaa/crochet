@@ -22,7 +22,13 @@ import {
 import { carrierLabel, statusCopy, timeline, trackingLink } from '../../lib/fulfilment';
 import { readPayment } from '../../lib/payos';
 import { money } from '../../lib/makes';
-import { DELIVERY_DAYS, DISPATCH_DAYS, SHOP_EMAIL } from '../../lib/shop';
+import {
+  BANK_TRANSFER_DETAILS,
+  DELIVERY_DAYS,
+  DISPATCH_DAYS,
+  PAYMENT_WINDOW_MINUTES,
+  SHOP_EMAIL,
+} from '../../lib/shop';
 import type { Order } from '../../lib/database.types';
 import { ON_IMG_ERROR, productImage } from '../../lib/images';
 
@@ -42,8 +48,8 @@ if (admin && number && receiptOrderId) {
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 /*
- * The customer coming back from payOS is a hint that a transfer may have
- * completed, never proof of it — so payOS is asked directly rather than the URL
+ * For provider-managed payments, the customer coming back from payOS is a hint
+ * that a transfer may have completed, never proof of it — so payOS is asked directly rather than the URL
  * being believed. The webhook is the path that must always work; this exists so
  * nobody stares at "awaiting payment" on something they just paid for.
  *
@@ -84,6 +90,8 @@ const day = (iso: string | null) =>
 const cancelled = order?.status === 'cancelled';
 const refunded = order?.payment_status === 'refunded';
 const awaiting = Boolean(order) && order!.payment_status === 'unpaid';
+const bankTransferOrder = order?.payment_provider === 'wise_bank_transfer';
+const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
 ---
 
 <Layout title={order ? `Order ${order.order_number}` : 'Order not found'}>
@@ -132,8 +140,8 @@ const awaiting = Boolean(order) && order!.payment_status === 'unpaid';
             {awaiting ? (
               <p class="mt-4 rounded-field bg-lemon-wash px-4 py-3 text-sm text-ink-body">
                 <span class="font-bold text-lemon-deep">We have not seen the transfer yet.</span> If
-                you have just paid, give it a minute and refresh. Bank transfers take a moment to
-                land. Nothing is reserved until it does.
+                you have just sent it, wait for the transfer to arrive. Nothing is reserved until
+                payment is confirmed.
               </p>
             ) : cancelled ? (
               <p class="mt-4 rounded-field bg-cream-100 px-4 py-3 text-sm text-ink-body">
@@ -183,6 +191,52 @@ const awaiting = Boolean(order) && order!.payment_status === 'unpaid';
               </p>
             )}
           </div>
+
+          {awaiting && !cancelled && bankTransferOrder && (
+            <section class="mt-6 rounded-card border border-mint-soft bg-mint-wash p-6 shadow-sm sm:p-8" aria-labelledby="bank-transfer-title">
+              <p class="text-micro font-bold uppercase tracking-eyebrow text-mint-deep">Payment method</p>
+              <h2 id="bank-transfer-title" class="mt-1 font-display text-xl font-bold text-ink">
+                International bank transfer
+              </h2>
+              <p class="mt-2 text-sm text-ink-body">
+                Transfer <strong>{money(Number(order.total))} USD</strong> to the account below. Use
+                your order number as the transfer reference.
+              </p>
+              <dl class="mt-4 grid gap-3 border-t border-mint-soft pt-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt class="text-xs text-ink-muted">Bank</dt>
+                  <dd class="font-semibold text-ink-body">{BANK_TRANSFER_DETAILS.bankName}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-ink-muted">Account holder</dt>
+                  <dd class="font-semibold text-ink-body">{BANK_TRANSFER_DETAILS.accountName}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-ink-muted">Account number</dt>
+                  <dd class="font-semibold text-ink-body">{BANK_TRANSFER_DETAILS.accountNumber}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-ink-muted">Routing number</dt>
+                  <dd class="font-semibold text-ink-body">{BANK_TRANSFER_DETAILS.routingNumber}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-ink-muted">SWIFT/BIC</dt>
+                  <dd class="font-semibold text-ink-body">{BANK_TRANSFER_DETAILS.swiftBic}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-ink-muted">Transfer reference</dt>
+                  <dd class="font-mono font-bold text-ink">{order.order_number}</dd>
+                </div>
+              </dl>
+              <p class="mt-4 rounded-field border border-lemon-soft bg-lemon-wash px-4 py-3 text-sm text-ink-body">
+                Placeholder details only — do not send a transfer yet. Wise account details will be added soon.
+              </p>
+              <p class="mt-3 text-xs text-ink-muted">
+                Please complete the transfer within {paymentWindowHours} hours. Your order will be
+                cancelled if payment has not arrived by then.
+              </p>
+            </section>
+          )}
 
           {/*
             Tracking. "Shipped" on its own is a word the customer can read and
@@ -347,7 +401,7 @@ const awaiting = Boolean(order) && order!.payment_status === 'unpaid';
   const state = document.getElementById('receipt-state');
 
   /*
-   * The basket is emptied here rather than when the customer left for payOS.
+   * The basket is emptied here rather than when the customer left checkout.
    * Someone who changed their mind at the QR screen comes back to their basket
    * intact; only a confirmed payment clears it.
    */

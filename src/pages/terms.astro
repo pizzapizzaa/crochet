@@ -11,10 +11,9 @@
  * and the code cannot disagree.
  */
 import PolicyPage from '../components/PolicyPage.astro';
-import { FREE_SHIPPING_OVER, SHIPPING_FLAT, VND_PER_USD } from '../lib/orders';
+import { FREE_SHIPPING_OVER, SHIPPING_FLAT } from '../lib/orders';
 import { PAYMENT_WINDOW_MINUTES, RETURNS_WINDOW_DAYS, SHOP_ADDRESS, SHOP_EMAIL } from '../lib/shop';
 
-const rate = new Intl.NumberFormat('en-US').format(VND_PER_USD);
 const payWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
 ---
 
@@ -23,7 +22,7 @@ const payWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
   eyebrow="The agreement"
   description="The terms you and I are working under when you buy something here: pricing, payment, delivery, returns and the limits of what I promise."
   intro="Short, and in plain words. Buying something from this shop means agreeing to what is on this page."
-  updated="2026-08-28"
+  updated="2026-11-30"
 >
   <h2>Who you are dealing with</h2>
 
@@ -48,8 +47,8 @@ const payWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
   </p>
 
   <p>
-    A payment link is good for <strong>{payWindowHours} hours</strong>. After that the order is
-    cancelled automatically and you are free to place a new one.
+    A bank transfer must arrive within <strong>{payWindowHours} hours</strong>. After that the
+    order is cancelled automatically and you are free to place a new one.
   </p>
 
   <p>
@@ -60,16 +59,12 @@ const payWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
   <h2>Prices and currency</h2>
 
   <p>
-    The catalogue is priced in <strong>US dollars</strong>. Payment settles in{' '}
-    <strong>Vietnamese dong</strong> through payOS, converted at a fixed rate I set, currently
-    ₫{rate} to the dollar. Both figures are shown at checkout before you commit, and the dong figure
-    is what actually leaves your account.
+    The catalogue and bank-transfer amount are priced in <strong>US dollars</strong>. Your bank or
+    Wise may convert the amount to your local currency and may charge its own transfer fees.
   </p>
 
   <p>
-    That rate is deliberately a number I choose rather than a live market feed, so you are never
-    quoted one amount and charged another because a rate moved while you were deciding. It is
-    reviewed from time to time and can change for future orders, never for one already placed.
+    The USD total shown on your order receipt is the amount to send.
   </p>
 
   <p>
@@ -85,9 +80,10 @@ const payWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
   <h2>Payment</h2>
 
   <p>
-    By VietQR bank transfer through payOS. No card details are handled by this site. If a transfer
-    arrives for less than the order total, the order is held rather than shipped and I will contact
-    you to sort out the difference.
+    By international bank transfer to my Wise account. No card details are handled by this site.
+    Your order is accepted once I confirm the full amount has arrived. If a transfer arrives for
+    less than the order total, the order is held rather than shipped and I will contact you to sort
+    out the difference.
   </p>
 
   <h2>Delivery</h2>

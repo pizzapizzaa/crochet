@@ -14,6 +14,15 @@ export const SHOP_ADDRESS = ['96/114 Dang Thuy Tram', 'Binh Loi Trung', 'Vietnam
 export const SHOP_PHONE = '+84 902 672 192';
 export const SHOP_EMAIL = 'zippyzack@proton.me';
 
+export const BANK_TRANSFER_DETAILS = {
+  bankName: 'Wise',
+  currency: 'USD',
+  accountName: 'Placeholder account holder',
+  accountNumber: 'Details coming soon',
+  routingNumber: 'Details coming soon',
+  swiftBic: 'Details coming soon',
+} as const;
+
 /*
  * The Materials catalogue (/store and its product pages) lists the loose yarn
  * and tools that kits are built from. Nothing there can be bought on its own,
@@ -54,9 +63,8 @@ export const RETURNS_WINDOW_DAYS = 14;
 /**
  * How long an unpaid checkout is held before it is swept away.
  *
- * The same number is given to payOS as the payment link's own expiry, so the
- * link dying and the order being cancelled happen at roughly the same moment
- * rather than leaving a window where one is true and the other is not.
+ * The deadline gives customers time to make a bank transfer while ensuring
+ * unpaid orders do not remain open indefinitely.
  */
 export const PAYMENT_WINDOW_MINUTES = Number(
   import.meta.env.PAYMENT_WINDOW_MINUTES ?? 60 * 24,

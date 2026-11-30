@@ -5,36 +5,29 @@ import { setOrderReceiptAccess } from '../../../lib/auth';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { consumeRateLimit, rateLimitResponse } from '../../../lib/rateLimit';
 import {
-  CURRENCY,
   orderNumber,
   parseLines,
   priceCart,
-  usdToVnd,
   type ShippingAddress,
 } from '../../../lib/orders';
-import { isPayOSConfigured, newOrderCode, PROVIDER, startPayment } from '../../../lib/payos';
-import { PAYMENT_WINDOW_MINUTES, SHOP_DOMAIN } from '../../../lib/shop';
+import { PAYMENT_WINDOW_MINUTES } from '../../../lib/shop';
 import type { OrderInsert } from '../../../lib/database.types';
 
 /*
- * Checkout, step one: bank the order, then open a payment with the provider
- * and send the customer to it.
+ * Checkout: bank the order, then send the customer to its transfer instructions.
  *
- * The row is written *before* the customer reaches payOS, unpaid and pending,
- * so a payment can never arrive with nothing on our side to attach it to. An
+ * The row is written unpaid and pending before the customer reaches the
+ * transfer instructions, so we always have an order to attach the payment to. An
  * abandoned checkout leaves an unpaid row behind, which is by a distance the
  * cheaper of those two failures.
  *
  * Stock is checked here as well as inside commit_order. This check is the
- * polite one — it stops someone being sent to a payment page for something
+ * polite one — it stops someone being sent to payment instructions for something
  * that has sold out. The one in the database is the one that counts.
  */
 export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   const admin = getSupabaseAdmin();
   if (!admin) return json({ error: 'The shop is not connected right now.' }, 503);
-  if (!isPayOSConfigured) {
-    return json({ error: 'Payments are not switched on yet. Please get in touch.' }, 503);
-  }
   const limited = rateLimitResponse(await consumeRateLimit(admin, 'checkout', clientAddress, 10, 900));
   if (limited) return limited;
 
@@ -83,15 +76,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   }
 
   const number = orderNumber();
-  const code = newOrderCode();
-  const amountVnd = usdToVnd(priced.total);
-
-  /*
-   * How long this order waits for its money. The same instant is given to the
-   * payOS link and written on the row, so the QR dying and the order being
-   * swept away happen together rather than leaving a window where the customer
-   * can still pay for something we have already written off.
-   */
+  // How long this unpaid order waits before the abandoned-order sweep cancels it.
   const expiresAt = new Date(Date.now() + PAYMENT_WINDOW_MINUTES * 60_000);
 
   const payload: OrderInsert = {
@@ -107,12 +92,9 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
     status: 'pending',
     payment_status: 'unpaid',
     shipping_address: address as unknown as OrderInsert['shipping_address'],
-    payment_provider: PROVIDER,
-    provider_order_code: code,
-    // Recorded now rather than recomputed later: the USD→VND rate is a constant
-    // we control, and if it is ever changed this is what was really charged.
-    amount_charged: amountVnd,
-    charged_currency: 'VND',
+    payment_provider: 'wise_bank_transfer',
+    amount_charged: priced.total,
+    charged_currency: 'USD',
     payment_expires_at: expiresAt.toISOString(),
   };
 
@@ -126,41 +108,16 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
     return json({ error: `Could not start that order: ${error.message}` }, 500);
   }
 
-  try {
-    const payment = await startPayment({
-      orderCode: code,
-      orderNumber: created.order_number,
-      priced,
-      name,
-      email,
-      origin: (import.meta.env.PUBLIC_SITE_URL || `https://${SHOP_DOMAIN}`).replace(/\/+$/, ''),
-      expiresAt,
-    });
-
-    await admin
-      .from('orders')
-      .update({ provider_payment_id: payment.paymentId })
-      .eq('id', created.id);
-
-    if (!setOrderReceiptAccess(cookies, created.order_number, created.id)) {
-      console.error('Could not sign order receipt access', created.order_number);
-      return json({ error: 'We could not finish that order. Please contact the shop.' }, 500);
-    }
-
-    return json({
-      orderNumber: created.order_number,
-      url: payment.checkoutUrl,
-      amountVnd: payment.amountVnd,
-      currency: CURRENCY,
-    });
-  } catch (cause) {
-    // The row stays, marked failed, so an order that never reached payOS is
-    // still visible in the POS rather than vanishing without trace.
-    await admin.from('orders').update({ payment_status: 'failed' }).eq('id', created.id);
-
-    console.error('payOS payment create failed', String(cause));
-    return json({ error: 'We could not open a payment for that. Please try again.' }, 502);
+  if (!setOrderReceiptAccess(cookies, created.order_number, created.id)) {
+    console.error('Could not sign order receipt access', created.order_number);
+    return json({ error: 'We could not finish that order. Please contact the shop.' }, 500);
   }
+
+  return json({
+    orderNumber: created.order_number,
+    url: `/order/${created.order_number}`,
+    currency: 'USD',
+  });
 };
 
 function text(value: unknown, max: number): string {

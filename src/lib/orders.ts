@@ -449,6 +449,7 @@ export async function settleOrder(
   admin: Admin,
   orderId: string,
   reference: string | null,
+  actor = 'system',
 ): Promise<SettleResult> {
   const { error } = await admin.rpc('commit_order', {
     p_order_id: orderId,
@@ -462,6 +463,7 @@ export async function settleOrder(
       message: reference
         ? `Payment confirmed (${reference}) and stock drawn down.`
         : 'Payment confirmed and stock drawn down.',
+      actor,
     });
     return 'paid';
   }

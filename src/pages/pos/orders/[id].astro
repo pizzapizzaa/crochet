@@ -573,10 +573,8 @@ const EVENT_ICON: Record<string, string> = {
 
         {
           /*
-           * Recording a refund, not making one — payOS does not reverse a
-           * VietQR transfer, so the money goes back through a banking app and
-           * this is the note that it did. Without it the only way to mark an
-           * order refunded was the Supabase table editor.
+           * The refund is sent manually; this records the transfer reference
+           * so it can be checked against the bank statement later.
            */
           order.payment_status === 'paid' ? (
             <details class="mt-4 border-t border-cream-300 pt-3">
@@ -614,10 +612,31 @@ const EVENT_ICON: Record<string, string> = {
               </form>
             </details>
           ) : (
-            <p class="mt-3 border-t border-cream-300 pt-3 text-xs text-ink-muted">
-              Refunds are sent back by bank transfer — payOS does not reverse a VietQR payment for
-              you. The bank reference is what to quote.
-            </p>
+            order.payment_status === 'unpaid' && order.payment_provider === 'wise_bank_transfer' ? (
+              <form method="POST" action="/api/pos/order-payment" class="mt-4 border-t border-cream-300 pt-3">
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="next" value={next} />
+                <p class="text-xs text-ink-muted">
+                  Verify the full transfer has arrived before recording payment.
+                </p>
+                <input
+                  name="reference"
+                  placeholder="Bank transfer reference (optional)"
+                  class="mt-2 w-full rounded-field border border-cream-300 bg-cream-50 px-3 py-2 font-mono text-xs text-ink placeholder-ink-faint focus:border-mint-mid focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  data-confirm="Confirm the transfer has arrived and mark this order paid?"
+                  class="mt-2 w-full rounded-pill bg-btn-gradient px-4 py-2 text-xs font-bold text-ink shadow-sm transition-colors duration-fast ease-out hover:brightness-105"
+                >
+                  Record received transfer
+                </button>
+              </form>
+            ) : (
+              <p class="mt-3 border-t border-cream-300 pt-3 text-xs text-ink-muted">
+                Refunds are sent back by bank transfer. The bank reference is what to quote.
+              </p>
+            )
           )
         }
       </div>
