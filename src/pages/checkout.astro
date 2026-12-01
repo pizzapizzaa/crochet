@@ -10,8 +10,13 @@ export const prerender = false;
 import Layout from '../layouts/Layout.astro';
 import SectionWave from '../components/SectionWave.astro';
 import { BANK_TRANSFER_DETAILS, PAYMENT_WINDOW_MINUTES } from '../lib/shop';
+import { all as allCountries } from 'iso-3166-1';
 
 const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const countries = [...allCountries().map(({ alpha2 }) => alpha2), 'XK']
+  .map((code) => ({ code, name: regionNames.of(code) ?? code }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 ---
 
 <Layout title="Checkout" description="Finish your order.">
@@ -132,10 +137,11 @@ const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
           </label>
 
           <label class="block">
-            <span class="text-xs font-bold uppercase tracking-eyebrow text-ink-muted">Postcode</span>
+            <span class="text-xs font-bold uppercase tracking-eyebrow text-ink-muted">
+              Postcode <span class="font-normal normal-case tracking-normal">(if applicable)</span>
+            </span>
             <input
               name="postcode"
-              required
               autocomplete="postal-code"
               class="mt-1.5 w-full rounded-field border border-cream-300 bg-cream-50 px-4 py-3 text-sm text-ink placeholder-ink-faint focus:border-mint-mid focus:outline-none focus:ring-2 focus:ring-mint/40"
             />
@@ -143,13 +149,15 @@ const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
 
           <label class="block">
             <span class="text-xs font-bold uppercase tracking-eyebrow text-ink-muted">Country</span>
-            <input
+            <select
               name="country"
               required
-              autocomplete="country-name"
-              value="United States"
+              autocomplete="country"
               class="mt-1.5 w-full rounded-field border border-cream-300 bg-cream-50 px-4 py-3 text-sm text-ink placeholder-ink-faint focus:border-mint-mid focus:outline-none focus:ring-2 focus:ring-mint/40"
-            />
+            >
+              <option value="">Select a country or territory</option>
+              {countries.map(({ code, name }) => <option value={code}>{name}</option>)}
+            </select>
           </label>
 
           <label class="block sm:col-span-2">
@@ -270,7 +278,6 @@ const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
   const busyEl = document.getElementById('checkout-busy')!;
   const payButton = document.getElementById('pay-button') as HTMLButtonElement | null;
   const form = document.getElementById('checkout-form') as HTMLFormElement;
-
   function showError(message: string) {
     errorEl.textContent = message;
     errorEl.classList.remove('hidden');
@@ -331,6 +338,7 @@ const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
   function orderPayload() {
     const data = new FormData(form);
     const get = (key: string) => String(data.get(key) ?? '').trim();
+    const country = form.elements.namedItem('country') as HTMLSelectElement;
     return {
       name: get('name'),
       email: get('email'),
@@ -342,7 +350,7 @@ const paymentWindowHours = Math.round(PAYMENT_WINDOW_MINUTES / 60);
         city: get('city'),
         region: get('region'),
         postcode: get('postcode'),
-        country: get('country'),
+        country: country.selectedOptions[0]?.textContent?.trim() ?? '',
       },
       lines: toRequest(),
     };

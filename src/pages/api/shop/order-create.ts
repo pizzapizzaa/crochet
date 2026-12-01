@@ -60,7 +60,6 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
 
   if (!address.line1) return json({ error: 'We need a street address to post to.' }, 400);
   if (!address.city) return json({ error: 'We need a town or city.' }, 400);
-  if (!address.postcode) return json({ error: 'We need a postcode.' }, 400);
   if (!address.country) return json({ error: 'We need a country.' }, 400);
 
   const requested = parseLines(body.lines);
