@@ -93,17 +93,52 @@ const navLinks = [
           {/* Sidebar */}
           <aside class="shrink-0 bg-dark-wash lg:w-60">
             <div class="flex h-full flex-col p-4 lg:p-5">
-              <a href="/pos" class="mb-6 flex items-center gap-2.5">
-                <img src="/assets/logos/zippyzack-mark.svg" alt="" width="30" height="30" class="h-[30px] w-[30px]" />
-                <span class="font-display text-lg font-extrabold tracking-tight text-paper">
-                  Zippy<span class="text-mint">Zack</span>
-                  <span class="ml-1.5 rounded-pill bg-mint px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase tracking-wide text-ink">
-                    POS
+              <div class="flex items-center justify-between lg:block">
+                <a href="/pos" class="flex items-center gap-2.5 lg:mb-6">
+                  <img src="/assets/logos/zippyzack-mark.svg" alt="" width="30" height="30" class="h-[30px] w-[30px]" />
+                  <span class="font-display text-lg font-extrabold tracking-tight text-paper">
+                    Zippy<span class="text-mint">Zack</span>
+                    <span class="ml-1.5 rounded-pill bg-mint px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase tracking-wide text-ink">
+                      POS
+                    </span>
                   </span>
-                </span>
-              </a>
+                </a>
 
-              <nav class="flex flex-row flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
+                <details class="relative lg:hidden">
+                  <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-field px-3 text-sm font-bold text-paper hover:bg-forest-deep [&::-webkit-details-marker]:hidden">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    Menu
+                  </summary>
+                  <div class="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-field border border-forest-tint/40 bg-dark-wash p-3 shadow-lg">
+                    <nav class="grid gap-1">
+                      {navLinks.map((link) => (
+                        <a
+                          href={link.href}
+                          class={`flex min-h-11 items-center gap-2.5 rounded-field px-3 py-2 text-sm font-semibold transition-colors duration-fast ease-out ${
+                            section === link.key
+                              ? 'bg-mint text-ink'
+                              : 'text-cream-200 hover:bg-forest-deep hover:text-paper'
+                          }`}
+                        >
+                          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d={link.icon} />
+                          </svg>
+                          {link.label}
+                        </a>
+                      ))}
+                    </nav>
+                    <div class="mt-2 space-y-1 border-t border-forest-tint/40 pt-2">
+                      <a href="/" target="_blank" rel="noopener" class="block rounded-field px-3 py-2.5 text-sm font-semibold text-cream-200 hover:bg-forest-deep hover:text-paper">View shop</a>
+                      <a href="/pattern-generator" class="block rounded-field px-3 py-2.5 text-sm font-semibold text-cream-200 hover:bg-forest-deep hover:text-paper">Pattern generator</a>
+                      <a href="/api/pos/logout" class="block rounded-field px-3 py-2.5 text-sm font-semibold text-cream-200 hover:bg-forest-deep hover:text-paper">Sign out</a>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <nav class="hidden gap-1 lg:flex lg:flex-col lg:flex-nowrap">
                 {navLinks.map((link) => (
                   <a
                     href={link.href}
@@ -121,7 +156,7 @@ const navLinks = [
                 ))}
               </nav>
 
-              <div class="mt-4 space-y-1 border-t border-forest-tint/40 pt-4">
+              <div class="mt-4 hidden space-y-1 border-t border-forest-tint/40 pt-4 lg:block">
                 <a
                   href="/"
                   target="_blank"

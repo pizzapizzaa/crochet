@@ -19,6 +19,7 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [tool, setTool] = useState<Tool>('pencil');
+  const [panMode, setPanMode] = useState(false);
   const [color, setColor] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [grid, setGrid] = useState(true);
@@ -188,6 +189,7 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
     </fieldset>
     <div className="pixel-toolbar" aria-label="Drawing tools">
       {(['pencil', 'eraser', 'fill', 'eyedropper'] as Tool[]).map(value => <button type="button" key={value} disabled={busy || !ready} aria-pressed={tool === value} onClick={() => setTool(value)}>{value === 'fill' ? 'Flood fill' : value[0].toUpperCase() + value.slice(1)}</button>)}
+      <button type="button" aria-pressed={panMode} onClick={() => setPanMode(value => !value)}>Pan chart</button>
       <button type="button" disabled={!history.past.length || busy} onClick={() => { finish(); applyHistory(travelPixel(historyRef.current, false)); }}>Undo</button>
       <button type="button" disabled={!history.future.length || busy} onClick={() => { finish(); applyHistory(travelPixel(historyRef.current, true)); }}>Redo</button>
       <label><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} /> Grid lines</label>
@@ -207,7 +209,7 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
       </aside>
       <div className="pixel-chart-area">
         <p id="pixel-help">Draw with mouse, pen or touch. Keyboard: arrow keys move the orange cursor; Space/Enter applies the selected tool. Row 1 starts at bottom right. Scroll to explore large grids.</p>
-        <div className="pixel-scroll">
+        <div className={`pixel-scroll${panMode ? ' pixel-pan-mode' : ''}`}>
           <canvas ref={canvas} tabIndex={0} role="application" aria-label="Editable pixel stitch chart" aria-describedby="pixel-help pixel-cursor"
             onKeyDown={e => {
               if (!active || busy || !ready) return;
@@ -221,7 +223,7 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
               }
             }}
             onPointerDown={e => {
-              if (!active || busy || !ready || gesture.current || e.button !== 0) return;
+              if (panMode || !active || busy || !ready || gesture.current || e.button !== 0) return;
               const at = point(e); if (!at) return;
               e.preventDefault(); e.currentTarget.focus(); setCursor(at);
               if (tool === 'fill' || tool === 'eyedropper') { perform(at); return; }

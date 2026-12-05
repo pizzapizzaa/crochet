@@ -31,6 +31,7 @@
 .pixel-chart-area p { margin: 0 0 10px; color: #53655e; }
 .pixel-scroll { max-height: 650px; overflow: auto; background: #e6ebe8; border: 1px solid #b6c8bf; margin-bottom: 10px; }
 .pixel-scroll canvas { display: block; max-width: none; touch-action: none; cursor: crosshair; }
+.pixel-scroll.pixel-pan-mode canvas { touch-action: pan-x pan-y; cursor: grab; }
 .pixel-instructions { margin-top: 16px; padding: 12px; background: #f8f5ed; border: 1px solid #d8dfdc; overflow-wrap: anywhere; }
 .pixel-instructions summary { font-weight: 700; cursor: pointer; }
 .pixel-instructions p { margin: 12px 0; }
