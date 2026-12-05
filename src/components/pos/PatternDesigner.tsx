@@ -32,7 +32,7 @@ function download(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function PatternDesigner() {
+export default function PatternDesigner({ active = true }: { active?: boolean }) {
   const [doc, setDoc] = useState<PatternDocument>(emptyPattern);
   const docRef = useRef(doc);
   const idRef = useRef('');
@@ -215,10 +215,10 @@ export default function PatternDesigner() {
     setTargets(elements.filter(element => selection.includes(element.dataset.stitchId ?? '')));
   }, [selection, doc.stitches.length]);
 
-  useEffect(() => { moveable.current?.updateRect(); }, [doc, targets]);
+  useEffect(() => { if (active) moveable.current?.updateRect(); }, [active, doc, targets]);
 
   useEffect(() => {
-    if (!libraryOpen && !exportOpen) return;
+    if (!active || (!libraryOpen && !exportOpen)) return;
     const previous = document.activeElement as HTMLElement | null;
     const modal = document.querySelector<HTMLElement>('.designer-modal');
     const focusable = () => [...(modal?.querySelectorAll<HTMLElement>('button:not(:disabled), select, input') ?? [])];
@@ -234,9 +234,10 @@ export default function PatternDesigner() {
     };
     document.addEventListener('keydown', keys);
     return () => { document.removeEventListener('keydown', keys); previous?.focus(); };
-  }, [libraryOpen, exportOpen, exporting]);
+  }, [active, libraryOpen, exportOpen, exporting]);
 
   useEffect(() => {
+    if (!active) return;
     const keyboard = (event: KeyboardEvent) => {
       if ((event.target as HTMLElement).closest('input, select, textarea, button') || libraryOpen || exportOpen) return;
       const command = event.ctrlKey || event.metaKey;
@@ -257,7 +258,7 @@ export default function PatternDesigner() {
     };
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
-  }, [selection, libraryOpen, exportOpen]);
+  }, [active, selection, libraryOpen, exportOpen]);
 
   useEffect(() => {
     const element = stage.current;
@@ -483,9 +484,9 @@ export default function PatternDesigner() {
     <button type="button" className={`designer-icon ${active ? 'is-active' : ''}`} title={label} aria-label={label} onClick={action} disabled={disabled}><Icon size={18} /></button>
   );
 
-  return <section className="pattern-designer" aria-label="Pattern designer">
+  return <section className="pattern-designer" aria-label="Pattern Maker">
     <header className="designer-header">
-      <div><h1>Pattern designer</h1><span className="designer-count">{doc.stitches.length} {doc.stitches.length === 1 ? 'element' : 'elements'}</span></div>
+      <div><h1>Pattern Maker</h1><span className="designer-count">{doc.stitches.length} {doc.stitches.length === 1 ? 'element' : 'elements'}</span></div>
       <div className="designer-file-actions">
         {iconButton('New pattern', FilePlus2, () => newDesign())}
         {iconButton('Open patterns', FolderOpen, () => { setLibraryOpen(true); void refreshLibrary(); })}
