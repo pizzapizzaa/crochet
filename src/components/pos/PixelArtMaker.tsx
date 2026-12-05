@@ -28,6 +28,7 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const gesture = useRef<{ id: number; last: [number, number]; tool: Tool; color: number } | null>(null);
+  const panGesture = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null);
   const generation = useRef(0);
   const imageRequest = useRef(0);
   const cellWidth = 18 * zoom, cellHeight = cellWidth * aspect(doc), margin = 48;
@@ -189,7 +190,6 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
     </fieldset>
     <div className="pixel-toolbar" aria-label="Drawing tools">
       {(['pencil', 'eraser', 'fill', 'eyedropper'] as Tool[]).map(value => <button type="button" key={value} disabled={busy || !ready} aria-pressed={tool === value} onClick={() => setTool(value)}>{value === 'fill' ? 'Flood fill' : value[0].toUpperCase() + value.slice(1)}</button>)}
-      <button type="button" aria-pressed={panMode} onClick={() => setPanMode(value => !value)}>Pan chart</button>
       <button type="button" disabled={!history.past.length || busy} onClick={() => { finish(); applyHistory(travelPixel(historyRef.current, false)); }}>Undo</button>
       <button type="button" disabled={!history.future.length || busy} onClick={() => { finish(); applyHistory(travelPixel(historyRef.current, true)); }}>Redo</button>
       <label><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} /> Grid lines</label>
@@ -209,6 +209,10 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
       </aside>
       <div className="pixel-chart-area">
         <p id="pixel-help">Draw with mouse, pen or touch. Keyboard: arrow keys move the orange cursor; Space/Enter applies the selected tool. Row 1 starts at bottom right. Scroll to explore large grids.</p>
+        <div className="pixel-chart-modes" role="group" aria-label="Chart interaction mode">
+          <button type="button" aria-pressed={!panMode} onClick={() => setPanMode(false)}>Draw chart</button>
+          <button type="button" aria-pressed={panMode} onClick={() => setPanMode(true)}>Pan / scroll</button>
+        </div>
         <div className={`pixel-scroll${panMode ? ' pixel-pan-mode' : ''}`}>
           <canvas ref={canvas} tabIndex={0} role="application" aria-label="Editable pixel stitch chart" aria-describedby="pixel-help pixel-cursor"
             onKeyDown={e => {
@@ -223,7 +227,16 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
               }
             }}
             onPointerDown={e => {
-              if (panMode || !active || busy || !ready || gesture.current || e.button !== 0) return;
+              if (!active || busy || !ready || e.button !== 0) return;
+              if (panMode) {
+                const viewport = e.currentTarget.parentElement;
+                if (!viewport) return;
+                e.preventDefault();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                panGesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+                return;
+              }
+              if (gesture.current) return;
               const at = point(e); if (!at) return;
               e.preventDefault(); e.currentTarget.focus(); setCursor(at);
               if (tool === 'fill' || tool === 'eyedropper') { perform(at); return; }
@@ -232,6 +245,15 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
               preview(paintLine(current.current, at, at, tool === 'eraser' ? -1 : color));
             }}
             onPointerMove={e => {
+              const pan = panGesture.current;
+              if (pan?.id === e.pointerId) {
+                const viewport = e.currentTarget.parentElement;
+                if (viewport) {
+                  viewport.scrollLeft = pan.left + pan.x - e.clientX;
+                  viewport.scrollTop = pan.top + pan.y - e.clientY;
+                }
+                return;
+              }
               const stroke = gesture.current;
               if (!stroke || stroke.id !== e.pointerId) return;
               const at = point(e);
@@ -240,14 +262,21 @@ export default function PixelArtMaker({ active }: { active: boolean }) {
               stroke.last = at; setCursor(at);
             }}
             onPointerUp={e => {
+              if (panGesture.current?.id === e.pointerId) { panGesture.current = null; return; }
               const stroke = gesture.current;
               if (stroke?.id !== e.pointerId) return;
               const at = point(e);
               if (at) preview(paintLine(current.current, stroke.last, at, stroke.tool === 'eraser' ? -1 : stroke.color));
               finish();
             }}
-            onPointerCancel={e => { if (gesture.current?.id === e.pointerId) finish(); }}
-            onLostPointerCapture={e => { if (gesture.current?.id === e.pointerId) finish(); }}
+            onPointerCancel={e => {
+              if (panGesture.current?.id === e.pointerId) panGesture.current = null;
+              if (gesture.current?.id === e.pointerId) finish();
+            }}
+            onLostPointerCapture={e => {
+              if (panGesture.current?.id === e.pointerId) panGesture.current = null;
+              if (gesture.current?.id === e.pointerId) finish();
+            }}
           >Your browser needs canvas support to edit this chart.</canvas>
         </div>
         <p id="pixel-cursor" aria-live="polite">{doc.work === 'round' ? 'Round' : 'Row'} {doc.height - cursor[1]}, column {cursor[0] + 1}: {doc.cells[cursor[1] * doc.width + cursor[0]] === -1 ? 'blank' : `C${doc.cells[cursor[1] * doc.width + cursor[0]] + 1} (${doc.palette[doc.cells[cursor[1] * doc.width + cursor[0]]].name})`}. Stitch height/width: {aspect(doc).toFixed(2)}.</p>

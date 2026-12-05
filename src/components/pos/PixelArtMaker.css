@@ -29,9 +29,12 @@
 .pixel-color input { width: 100%; }
 .pixel-chart-area { min-width: 0; padding: 12px; }
 .pixel-chart-area p { margin: 0 0 10px; color: #53655e; }
+.pixel-chart-modes { display: flex; gap: 6px; margin-bottom: 8px; }
+.pixel-chart-modes button { flex: 1; }
 .pixel-scroll { max-height: 650px; overflow: auto; background: #e6ebe8; border: 1px solid #b6c8bf; margin-bottom: 10px; }
 .pixel-scroll canvas { display: block; max-width: none; touch-action: none; cursor: crosshair; }
-.pixel-scroll.pixel-pan-mode canvas { touch-action: pan-x pan-y; cursor: grab; }
+.pixel-scroll.pixel-pan-mode canvas { cursor: grab; }
+.pixel-scroll.pixel-pan-mode canvas:active { cursor: grabbing; }
 .pixel-instructions { margin-top: 16px; padding: 12px; background: #f8f5ed; border: 1px solid #d8dfdc; overflow-wrap: anywhere; }
 .pixel-instructions summary { font-weight: 700; cursor: pointer; }
 .pixel-instructions p { margin: 12px 0; }
@@ -42,5 +45,6 @@
   .pixel-palette { max-height: 260px; border-right: 0; border-bottom: 1px solid #d8dfdc; }
   .pixel-color { grid-template-columns: minmax(100px, 1fr) minmax(80px, 1fr) 60px; align-items: end; }
   .pixel-maker button, .maker-tabs button { min-height: 44px; }
+  .pixel-chart-modes button { min-height: 44px; }
   .pixel-scroll { max-height: 480px; }
 }
