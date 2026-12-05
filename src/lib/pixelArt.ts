@@ -12,7 +12,7 @@ export type PixelHistory = { past: PixelDocument[]; present: PixelDocument; futu
 export function emptyPixel(): PixelDocument {
   return { version: 1, title: 'My pixel chart', width: 24, height: 24, cells: Array(576).fill(-1),
     palette: [{ name: 'Forest', hex: '#006a59' }, { name: 'Cream', hex: '#fff4db' }, { name: 'Rose', hex: '#c45b73' }],
-    craft: 'crochet', stitchesPer10: 20, rowsPer10: 28, work: 'flat' };
+    craft: 'crochet', stitchesPer10: 18, rowsPer10: 24, work: 'flat' };
 }
 function object(value: unknown, keys: string[]): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -118,16 +118,17 @@ export function writtenRows(doc: PixelDocument): string[] {
     for (let at = 0; at < cells.length;) {
       let end = at + 1;
       while (end < cells.length && cells[end] === cells[at]) end++;
-      runs.push(`${end - at} ${cells[at] === -1 ? 'blank' : doc.palette[cells[at]].name}`);
+      runs.push(`${end - at} ${cells[at] === -1 ? 'blank' : `C${cells[at] + 1} (${doc.palette[cells[at]].name})`}`);
       at = end;
     }
-    return `Row ${row} (${direction}): ${runs.join(', ')}.`;
+    return `${doc.work === 'round' ? 'Round' : 'Row'} ${row} (${direction}): ${runs.join(', ')}.`;
   });
 }
 export const escapeSvg = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]!));
 export function pixelSvg(input: PixelDocument, grid = true): string {
   const doc = parsePixel(input), cw = 16, ch = cw * aspect(doc), margin = 54;
-  const width = Math.max(380, doc.width * cw + margin * 2), height = doc.height * ch + 100 + doc.palette.length * 24;
+  const width = Math.max(420, doc.width * cw + margin * 2, doc.title.length * 18 + margin * 2,
+    ...doc.palette.map(c => c.name.length * 12 + 400)), height = doc.height * ch + 100 + doc.palette.length * 24;
   const counts = stitchCounts(doc);
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="12" fill="#1f2a2a">`,
@@ -135,7 +136,7 @@ export function pixelSvg(input: PixelDocument, grid = true): string {
     `<text x="${margin}" y="43">${doc.craft} · ${doc.work} work · ${doc.width} stitches × ${doc.height} rows</text>`];
   for (let y = 0; y < doc.height; y++) {
     const row = doc.height - y;
-    parts.push(`<text x="4" y="${64 + y * ch + ch / 2}">${row} ${rowDirection(doc, row) === 'right to left' ? '←' : '→'}</text>`);
+    parts.push(`<text x="4" y="${56 + (y + .5) * ch}" dominant-baseline="middle" font-size="${Math.min(12, ch)}">${row} ${rowDirection(doc, row) === 'right to left' ? '←' : '→'}</text>`);
     for (let x = 0; x < doc.width; x++) {
       const color = doc.cells[y * doc.width + x];
       parts.push(`<rect x="${margin + x * cw}" y="${56 + y * ch}" width="${cw}" height="${ch}" fill="${color === -1 ? '#ffffff' : doc.palette[color].hex}"${grid ? ' stroke="#899c93" stroke-width=".5"' : ''}/>`);
@@ -144,7 +145,7 @@ export function pixelSvg(input: PixelDocument, grid = true): string {
   parts.push(`<text x="${margin}" y="${doc.height * ch + 78}">Blank = unassigned (not a stitch instruction)</text>`);
   doc.palette.forEach((c, i) => {
     const y = doc.height * ch + 96 + i * 24;
-    parts.push(`<rect x="${margin}" y="${y}" width="16" height="16" fill="${c.hex}" stroke="#899c93"/><text x="${margin + 24}" y="${y + 13}">${escapeSvg(c.name)} (${c.hex}) — ${counts[i]} stitches</text>`);
+    parts.push(`<rect x="${margin}" y="${y}" width="16" height="16" fill="${c.hex}" stroke="#899c93"/><text x="${margin + 24}" y="${y + 13}">C${i + 1}: ${escapeSvg(c.name)} (${c.hex}) — ${counts[i]} stitches</text>`);
   });
   return parts.join('') + '</g></svg>';
 }

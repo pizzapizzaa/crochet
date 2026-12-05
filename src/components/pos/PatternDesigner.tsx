@@ -215,7 +215,7 @@ export default function PatternDesigner({ active = true }: { active?: boolean })
     setTargets(elements.filter(element => selection.includes(element.dataset.stitchId ?? '')));
   }, [selection, doc.stitches.length]);
 
-  useEffect(() => { moveable.current?.updateRect(); }, [doc, targets]);
+  useEffect(() => { if (active) moveable.current?.updateRect(); }, [active, doc, targets]);
 
   useEffect(() => {
     if (!active || (!libraryOpen && !exportOpen)) return;
